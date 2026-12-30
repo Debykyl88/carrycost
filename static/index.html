@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarryCost</title>
+<style>
+:root{--bg:#080a0f;--panel:#11141b;--panel-2:#181c25;--line:#232836;--line-2:#363d50;--text:#eef1f7;--muted:#9aa3b5;--faint:#667085;
+--opus:#3987e5;--sonnet:#199e70;--haiku:#c98500;--fable:#9085e9;--other:#8b93a5;--you:#eef1f7;--accent:#ff7a45;--err:#ff6b6b;--ok:#3ecf8e;
+--mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;--sans:system-ui,"Segoe UI Variable Text","Segoe UI",sans-serif;color-scheme:dark}
+:root[data-theme=light]{--bg:#f4f5f8;--panel:#fff;--panel-2:#f0f2f6;--line:#e1e4ec;--line-2:#c9ceda;--text:#141824;--muted:#5b6478;--faint:#8c94a6;
+--opus:#2a78d6;--sonnet:#128a63;--haiku:#a86f00;--fable:#6a5cd6;--other:#6b7280;--you:#141824;--accent:#c8501c;--err:#c22f2f;--ok:#137a4f;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 420px at 15% -10%,color-mix(in srgb,var(--accent) 13%,transparent),transparent),var(--bg);color:var(--text);font:14px/1.45 var(--sans)}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 22px 50px;display:grid;gap:16px}
+.wrap>*{min-width:0}
+.f-opus{--c:var(--opus)}.f-sonnet{--c:var(--sonnet)}.f-haiku{--c:var(--haiku)}.f-fable{--c:var(--fable)}.f-other{--c:var(--other)}.f-you{--c:var(--you)}
+button,select{font:12px var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 11px}
+button{cursor:pointer}button:hover,select:hover{border-color:var(--line-2)}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;gap:10px;align-items:center;font:700 17px var(--sans);letter-spacing:-.01em}
+.brand i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--fable))}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+#session{max-width:440px;min-width:0}
+.toggle{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.conn{color:var(--err);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0}
+.h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
+h2{margin:0;font-size:14px;font-weight:650}
+.sub-h{color:var(--muted);font-size:12px}
+.live{font-size:12px;color:var(--muted)}.live.on{color:var(--ok)}
+.task{margin:6px 0 0;font-size:19px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;min-width:0}
+.tile .l{color:var(--muted);font-size:12px}.tile .v{font-size:34px;font-weight:700;letter-spacing:-.03em;margin:2px 0}
+.tile .s{color:var(--faint);font-size:11.5px}.tile.hot{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.tile.hot .v{color:var(--accent)}
+/* timeline */
+.lane{display:grid;grid-template-columns:130px minmax(0,1fr) 72px;gap:12px;align-items:center;margin:7px 0}
+.lane .n{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--c);margin-right:7px}
+.track{position:relative;height:22px;background:var(--panel-2);border-radius:6px}
+.span{position:absolute;top:0;bottom:0;border-radius:6px;background:color-mix(in srgb,var(--c) 24%,transparent);border:1px solid color-mix(in srgb,var(--c) 60%,transparent)}
+.tick{position:absolute;top:5px;width:4px;height:12px;border-radius:2px;background:var(--c);transform:translateX(-2px)}
+.tick.err{background:var(--err);top:2px;height:18px}
+.lane .m{font:12px var(--mono);text-align:right}
+.axis{display:flex;justify-content:space-between;margin:2px 84px 0 142px;color:var(--faint);font:11px var(--mono)}
+/* ledger */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;min-width:640px}
+th{text-align:left;color:var(--faint);font-weight:500;font-size:11px;padding:0 8px 6px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.num,th.num{text-align:right;font-family:var(--mono)}
+.cbar{height:5px;border-radius:3px;background:var(--c);margin-top:5px;min-width:3px}
+.det{font-family:var(--mono);color:var(--muted)}
+.flag{display:inline-block;font-size:10.5px;border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));color:var(--text);border-radius:99px;padding:0 7px;margin-right:4px}
+.rules{margin-top:14px;background:var(--panel-2);border-radius:12px;padding:12px 14px}
+.rules ul{margin:8px 0 0;padding-left:18px;font-size:12.5px}.rules li{margin:3px 0;overflow-wrap:anywhere}
+/* agents */
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.ag{border-top:3px solid var(--c)}.ag.busy{box-shadow:0 0 26px -10px var(--c)}
+.ag .name{font-weight:650}.ag .md{color:var(--muted);font-size:12px}
+.ag .st{font:12px var(--mono);color:var(--muted);margin:8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;color:var(--faint)}.kv b{display:block;font:600 14px var(--mono);color:var(--text)}
+details{margin-top:10px;font-size:12px}summary{cursor:pointer;color:var(--muted)}details p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:170px;overflow:auto}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.line span:last-child{font-family:var(--mono);text-align:right}
+.muted{color:var(--muted);font-size:12.5px}
+/* log */
+.filters{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:11px;border-radius:99px;padding:3px 10px;color:var(--muted)}.chip.on{color:var(--text);background:var(--panel-2);border-color:var(--c,var(--line-2))}
+#log{max-height:380px;overflow:auto}
+.row{display:grid;grid-template-columns:70px 110px 120px minmax(0,1fr) auto;gap:10px;padding:3px 4px;font:12px/1.5 var(--mono)}
+.row .t,.row .meta{color:var(--faint)}.row .who{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .det{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row.k-error .act,.row.k-error .det{color:var(--err)}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;font:11.5px var(--mono);max-width:340px;overflow-wrap:anywhere;display:none}
+@media(max-width:860px){.wrap{padding:12px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}#session,.controls{width:100%;max-width:100%}
+.lane{grid-template-columns:84px minmax(0,1fr) 56px;gap:8px}.axis{margin:2px 64px 0 92px}.row{grid-template-columns:62px minmax(0,1fr)}.row .det{grid-column:1/-1}.row .meta{display:none}.tile .v{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i></i>CarryCost</div>
+    <div class="controls">
+      <span id="conn" class="conn"></span>
+      <select id="session" aria-label="Session"></select>
+      <label class="toggle"><input type="checkbox" id="follow" checked> follow latest</label>
+      <button id="share" title="Download an image with totals only: no prompts, paths or code">Share card</button>
+      <button id="theme" aria-label="Toggle light or dark">&#9680;</button>
+    </div>
+  </header>
+  <section><div id="live" class="live"></div><h1 id="headline" class="task">Waiting for a session&hellip;</h1></section>
+  <section id="tiles" class="tiles"></section>
+  <section class="card"><div class="h"><h2>Flight recorder</h2><span class="sub-h">when each agent worked &middot; ticks are tool calls, tall red ticks are errors</span></div><div id="timeline"></div></section>
+  <section class="card"><div class="h"><h2>Context carry ledger</h2><span class="sub-h">a tool result is paid for again on every later request until the context is compacted</span></div><div id="ledger"></div></section>
+  <section id="agents" class="agents"></section>
+  <section class="two"><div id="models" class="card"></div><div id="routing" class="card"></div></section>
+  <section class="card"><div class="h"><h2>Session log</h2><div id="filters" class="filters"></div></div><div id="log"></div></section>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+const S = { sessions: [], cur: null, follow: true, filter: 'all', errorsOnly: false, chatter: true, open: new Set(), data: null, forceBottom: true };
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const VERB = { Read: 'reads', Write: 'writes', Edit: 'edits', MultiEdit: 'edits', NotebookEdit: 'edits', Grep: 'searches', Glob: 'lists files',
+  Bash: 'runs', PowerShell: 'runs', WebFetch: 'fetches', WebSearch: 'searches web', TodoWrite: 'updates todos', Skill: 'uses skill',
+  ToolSearch: 'loads tools', Agent: 'delegates', Task: 'delegates', LSP: 'queries LSP' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const setHTML = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
+
+function tok(n) {
+  n = n || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k';
+  return String(n);
+}
+function usd(x) {
+  if (x == null) return '—';
+  if (x === 0) return '$0';
+  if (x < 0.01) return '$' + x.toFixed(4);
+  if (x < 1) return '$' + x.toFixed(3);
+  return '$' + x.toFixed(2);
+}
+function dur(s) {
+  if (s == null) return '—';
+  if (s < 60) return s.toFixed(s < 10 ? 1 : 0) + 's';
+  const m = Math.floor(s / 60), r = Math.round(s % 60);
+  if (m < 60) return `${m}m ${String(r).padStart(2, '0')}s`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+}
+function ago(epoch) {
+  const s = Date.now() / 1000 - epoch;
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+}
+const clock = ts => ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '';
+function actionOf(r) {
+  switch (r.kind) {
+    case 'prompt': return 'asks';
+    case 'task': return 'gets task';
+    case 'say': return 'says';
+    case 'spawn': return 'delegates';
+    case 'tool': return VERB[r.tool] || (r.tool || '').replace(/^mcp__/, '');
+    case 'error': return r.repeat ? 'same error again' : `${(r.tool || '').toLowerCase()} failed`;
+    case 'finish': return r.state === 'failed' ? 'failed' : 'hands back';
+    case 'advisor_call': return 'asks advisor';
+    case 'advisor_result': return r.outcome === 'error' ? 'advisor error' : 'advisor replies';
+    default: return r.kind;
+  }
+}
+
+function renderFilters(d) {
+  const who = ['you', 'main', ...d.subagents.map(v => v.label)];
+  const fam = { you: 'you', main: d.main.family };
+  d.subagents.forEach(v => fam[v.label] = v.family);
+  if (S.filter !== 'all' && !who.includes(S.filter)) S.filter = 'all';
+  const chip = (key, label, f) => `<button class="chip ${f ? 'f-' + f : ''} ${S.filter === key ? 'on' : ''}" data-filter="${esc(key)}">${f ? '<span class="sw"></span>' : ''}${esc(label)}</button>`;
+  setHTML($('filters'), chip('all', 'all') + who.map(w => chip(w, w, fam[w])).join('') +
+    `<button class="chip ${S.errorsOnly ? 'on' : ''}" data-toggle="errorsOnly">errors</button>` +
+    `<button class="chip ${S.chatter ? '' : 'on'}" data-toggle="chatter">hide narration</button>`);
+}
+
+function renderLog(d) {
+  const el = $('log');
+  const atBottom = S.forceBottom || el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+  let rows = d.log;
+  if (S.filter !== 'all') rows = rows.filter(r => r.who === S.filter);
+  if (S.errorsOnly) rows = rows.filter(r => r.kind === 'error' || r.error);
+  if (!S.chatter) rows = rows.filter(r => r.kind !== 'say');
+  const html = rows.map(r => {
+    const det = r.kind === 'spawn' ? '→ ' + r.detail : r.detail;
+    const meta = r.model_name ? `${esc(r.model_name.toLowerCase())}${r.effort ? ' · ' + esc(r.effort) : ''}` : '';
+    const pending = (r.kind === 'tool' || r.kind === 'spawn') && r.done === false && d.session.live;
+    return `<div class="row k-${esc(r.kind)} f-${esc(r.family)} ${pending ? 'pending' : ''}">
+      <span class="t">${clock(r.ts)}</span><span class="who">${esc(r.who)}</span><span class="act">${esc(actionOf(r))}</span>
+      <span class="det" title="${esc(det)}">${esc(det)}</span><span class="meta">${meta}</span></div>`;
+  }).join('') || `<div class="row"><span></span><span class="det">Nothing to show for this filter.</span></div>`;
+  const more = d.log_total > d.log.length ? `<div class="row"><span></span><span class="det">… ${d.log_total - d.log.length} earlier events not shown</span></div>` : '';
+  setHTML(el, more + html);
+  if (atBottom) el.scrollTop = el.scrollHeight;
+  S.forceBottom = false;
+}
+
+
+const agents = d => [{ ...d.main, label: 'main' }, ...d.subagents];
+const busy = v => ['running', 'thinking', 'waiting'].includes(v.state);
+
+function renderHero(d) {
+  const s = d.session, l = d.ledger;
+  setHTML($('live'), `<span class="live ${s.live ? 'on' : ''}">${s.live ? '● LIVE' : 'last activity ' + ago(s.updated)} · ${esc(s.name)} · ${dur(s.duration)}</span>`);
+  setHTML($('headline'), esc(s.task || s.name));
+  const share = d.totals.cost ? Math.min(100, l.total / d.totals.cost * 100) : 0;
+  const tile = (label, value, sub, hot) => `<div class="tile ${hot ? 'hot' : ''}"><div class="l">${label}</div><div class="v">${value}</div><div class="s">${sub}</div></div>`;
+  setHTML($('tiles'), tile('Session cost', usd(d.totals.cost), `${d.totals.requests} requests · list price${d.totals.cost_unknown ? ' · some unpriced' : ''}`) +
+    tile('Carry cost of tool results', '≈' + usd(l.total), `≈${share.toFixed(0)}% of the session · ${l.results} results`, true) +
+    tile('Flagged as avoidable', '≈' + usd(l.flagged), 'repeat reads and repeat errors') +
+    tile('Agents', String(1 + d.subagents.length), d.advisor.calls.length ? `advisor consulted ${d.advisor.calls.length}×` : `${d.by_model.length} model${d.by_model.length === 1 ? '' : 's'}`));
+}
+
+function renderTimeline(d) {
+  const t = x => x ? Date.parse(x) : null;
+  const times = d.log.map(r => t(r.ts)).filter(Boolean);
+  if (!times.length) return setHTML($('timeline'), '<div class="muted">Nothing yet.</div>');
+  const lo = Math.min(...times), hi = Math.max(...times, lo + 1000), pos = x => ((x - lo) / (hi - lo) * 100).toFixed(2);
+  setHTML($('timeline'), agents(d).map(v => {
+    const mine = d.log.filter(r => r.who === v.label && r.ts);
+    if (!mine.length) return '';
+    const a = t(mine[0].ts), b = t(mine[mine.length - 1].ts);
+    const ticks = mine.filter(r => r.kind === 'tool' || r.kind === 'spawn').map(r =>
+      `<i class="tick ${r.error ? 'err' : ''}" style="left:${pos(t(r.ts))}%" data-tip="${esc(clock(r.ts) + ' ' + (r.tool || '') + ' ' + r.detail)}"></i>`).join('');
+    return `<div class="lane f-${v.family}"><div class="n" title="${esc(v.label)}"><i class="sw"></i>${esc(v.label)}</div>
+      <div class="track"><div class="span" style="left:${pos(a)}%;width:${Math.max(.6, pos(b) - pos(a))}%" data-tip="${esc(v.label + ' · ' + v.model_name + ' · ' + dur((b - a) / 1000))}"></div>${ticks}</div>
+      <div class="m">${usd(v.cost)}</div></div>`;
+  }).join('') + `<div class="axis"><span>${clock(new Date(lo).toISOString())}</span><span>${clock(new Date(hi).toISOString())}</span></div>`);
+}
+
+function renderLedger(d) {
+  const l = d.ledger;
+  if (!l.items.length) return setHTML($('ledger'), '<div class="muted">No tool results yet.</div>');
+  const max = Math.max(...l.items.map(i => i.cost), 1e-9);
+  const rows = l.items.map(i => `<tr class="f-${i.family}">
+    <td><i class="sw"></i>${esc(i.who)}</td>
+    <td title="${esc(i.tool + ' ' + i.detail)}">${esc(i.tool.replace(/^mcp__/, ''))} <span class="det">${esc(i.detail)}</span></td>
+    <td>${i.flags.map(f => `<span class="flag" title="${esc(f)}">⚑ ${esc(f)}</span>`).join('')}</td>
+    <td class="num">≈${tok(i.tokens)}</td><td class="num">${i.requests}×</td>
+    <td class="num">≈${usd(i.cost)}<div class="cbar" style="width:${(i.cost / max * 100).toFixed(1)}%;margin-left:auto"></div></td></tr>`).join('');
+  const rules = l.rules.length ? `<div class="rules"><div class="h" style="margin:0"><h2>Rules to add to CLAUDE.md</h2><button data-copy>Copy rules</button></div><ul>${l.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : '';
+  setHTML($('ledger'), `<div class="scroll"><table><colgroup><col style="width:13%"><col><col style="width:22%"><col style="width:10%"><col style="width:9%"><col style="width:13%"></colgroup>
+    <tr><th>Agent</th><th>Tool result</th><th>Flag</th><th class="num">Size</th><th class="num">Re-sent</th><th class="num">Carry cost</th></tr>${rows}</table></div>${rules}
+    <div class="sub-h" style="margin-top:10px">Estimates: size is characters ÷ 4, priced as one cache write, then a cache read per later request.</div>`);
+}
+
+function renderAgents(d) {
+  setHTML($('agents'), agents(d).map(v => {
+    const files = [...v.writes.map(f => '✎ ' + f), ...v.reads.map(f => '· ' + f)];
+    const tools = Object.values(v.tools).reduce((a, b) => a + b, 0);
+    return `<div class="card ag f-${v.family} ${busy(v) ? 'busy' : ''}">
+      <div class="name">${esc(v.label)}</div><div class="md">${esc(v.model_name)} · effort ${esc(v.effort || 'default')}${v.description ? ' · ' + esc(v.description) : ''}</div>
+      <div class="st" title="${esc(v.activity)}">${esc(v.state === 'done' ? 'done in ' + dur(v.duration) : v.activity)}</div>
+      <div class="kv"><div><b>${usd(v.cost)}</b>cost</div><div><b>${tok(v.tokens.read)}</b>tok in</div><div><b>${tools}</b>tools</div><div><b>${v.errors}</b>errors</div></div>
+      <details data-key="${esc(v.label)}" ${S.open.has(v.label) ? 'open' : ''}><summary>task, report and files</summary>
+      ${v.task ? `<p><b>Task</b>\n${esc(v.task)}</p>` : ''}${v.report ? `<p><b>Report</b>\n${esc(v.report)}</p>` : ''}<p>${esc(files.join('\n') || 'no files')}</p></details></div>`;
+  }).join(''));
+}
+
+function renderBottom(d) {
+  const line = (a, b) => `<div class="line"><span>${a}</span><span>${b}</span></div>`;
+  setHTML($('models'), '<div class="h"><h2>Cost by model</h2></div>' + d.by_model.map(r =>
+    line(`<i class="sw f-${r.family}" style="--c:var(--${r.family})"></i>${esc(r.model_name)} <span class="muted">${r.requests} req · ${tok(r.read)} in · ${tok(r.output)} out</span>`, r.known ? usd(r.cost) : 'n/a')).join(''));
+  const g = d.delegation, a = d.advisor;
+  let h = '<div class="h"><h2>Routing and advisor</h2></div>';
+  h += g.subagents ? line('Delegated work as routed', usd(g.actual)) + line(`Same tokens on ${esc(g.main_model_name || 'main model')}`, usd(g.if_main)) : '<div class="muted">Nothing delegated in this session.</div>';
+  h += line('Advisor', a.calls.length ? `${a.calls.length} calls · ${usd(a.cost)}` : esc(a.configured ? 'quiet (' + a.configured + ')' : 'not configured'));
+  h += a.calls.slice(-3).map(c => `<div class="muted">${clock(c.ts)} ${esc(c.asked_by)}: ${esc(c.text || c.error || c.outcome || 'thinking…')}</div>`).join('');
+  setHTML($('routing'), h);
+}
+
+function shareCard() {
+  const d = S.data; if (!d) return;
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+  const x = c.getContext('2d');
+  x.fillStyle = '#080a0f'; x.fillRect(0, 0, 1200, 630);
+  const put = (text, px, py, size, color, weight = 600) => { x.fillStyle = color; x.font = `${weight} ${size}px system-ui, "Segoe UI", sans-serif`; x.fillText(text, px, py); };
+  put('CarryCost · my Claude Code session', 70, 100, 30, '#9aa3b5');
+  put('≈' + usd(d.ledger.total), 70, 300, 150, '#ff7a45', 800);
+  put('spent carrying tool results around', 74, 360, 34, '#eef1f7');
+  [['session cost', usd(d.totals.cost)], ['flagged avoidable', '≈' + usd(d.ledger.flagged)], ['agents', String(1 + d.subagents.length)], ['tool results', String(d.ledger.results)]]
+    .forEach(([k, v], i) => { put(v, 70 + i * 280, 500, 52, '#eef1f7', 700); put(k, 70 + i * 280, 540, 22, '#9aa3b5', 400); });
+  put('Estimates at list price. No prompts, paths or code on this card.', 70, 595, 18, '#667085', 400);
+  const a = document.createElement('a'); a.download = 'carrycost.png'; a.href = c.toDataURL('image/png'); a.click();
+}
+
+function render(d) {
+  renderHero(d); renderTimeline(d); renderLedger(d); renderAgents(d); renderBottom(d); renderFilters(d); renderLog(d);
+}
+function renderSessionSelect() {
+  const sel = $('session');
+  const html = S.sessions.map(s => {
+    const v = JSON.stringify({ id: s.id, project: s.project });
+    const label = `${s.live ? '● ' : ''}${s.name} — ${s.title.slice(0, 60)}${s.subagents ? ` · ${s.subagents} sub` : ''} · ${ago(s.updated)}`;
+    return `<option value='${esc(v)}' ${S.cur && S.cur.id === s.id ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+  if (sel._h !== html && document.activeElement !== sel) { sel.innerHTML = html; sel._h = html; }
+}
+
+async function getJSON(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function refreshSessions() {
+  const d = await getJSON('/api/sessions');
+  S.sessions = d.sessions;
+  if (!S.sessions.length) {
+    setHTML($('headline'), 'No sessions yet.');
+    setHTML($('task'), `Looking in ${esc(d.claude_dir)}\\projects — start Claude Code and they'll appear here.`);
+  }
+  const top = S.sessions[0];
+  if (top && (!S.cur || (S.follow && S.cur.id !== top.id))) { S.cur = { id: top.id, project: top.project }; S.forceBottom = true; }
+  renderSessionSelect();
+}
+async function refreshSession() {
+  if (!S.cur) return;
+  S.data = await getJSON(`/api/session?id=${encodeURIComponent(S.cur.id)}&project=${encodeURIComponent(S.cur.project)}`);
+  render(S.data);
+}
+async function loop() {
+  try { await refreshSession(); setHTML($('conn'), ''); }
+  catch (e) { setHTML($('conn'), 'monitor not reachable — is agent_monitor.py running?'); }
+  setTimeout(loop, S.data && S.data.session.live ? 1500 : 5000);
+}
+
+
+$('session').addEventListener('change', e => { S.cur = JSON.parse(e.target.value); S.follow = false; $('follow').checked = false; S.forceBottom = true; refreshSession().catch(() => {}); });
+$('follow').addEventListener('change', e => { S.follow = e.target.checked; if (S.follow) refreshSessions().then(refreshSession).catch(() => {}); });
+$('filters').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.filter) S.filter = b.dataset.filter;
+  if (b.dataset.toggle === 'errorsOnly') S.errorsOnly = !S.errorsOnly;
+  if (b.dataset.toggle === 'chatter') S.chatter = !S.chatter;
+  S.forceBottom = true;
+  if (S.data) { renderFilters(S.data); renderLog(S.data); }
+});
+$('ledger').addEventListener('click', e => {
+  if (!e.target.closest('[data-copy]')) return;
+  navigator.clipboard.writeText(S.data.ledger.rules.map(r => '- ' + r).join('\n')).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; });
+});
+$('share').addEventListener('click', shareCard);
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.key; if (k) e.target.open ? S.open.add(k) : S.open.delete(k); }, true);
+document.addEventListener('mousemove', e => {
+  const el = e.target.closest && e.target.closest('[data-tip]'), tip = $('tip');
+  if (!el) { tip.style.display = 'none'; return; }
+  tip.textContent = el.dataset.tip; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+function applyTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('am-theme', t); } catch (e) {} }
+try { const t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('am-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$('theme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
+const qs = new URLSearchParams(location.search);
+if (qs.get('session') && qs.get('project')) { S.cur = { id: qs.get('session'), project: qs.get('project') }; S.follow = false; $('follow').checked = false; }
+refreshSessions().catch(() => setHTML($('conn'), 'monitor not reachable')).finally(loop);
+setInterval(() => refreshSessions().catch(() => {}), 4000);
+</script>
+</body>
+</html>

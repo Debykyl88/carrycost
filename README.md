@@ -1,0 +1,51 @@
+# CarryCost
+
+**What is your context costing you?** A live, local dashboard for Claude Code that prices every tool result for as long as it stays in context.
+
+![CarryCost dashboard showing a made-up session](docs/dashboard.png)
+
+A file read is not a one-time cost. It is sent again with every later request until the context is compacted. CarryCost estimates that carry cost per result, flags the ones you could have avoided, and turns them into rules you can paste into `CLAUDE.md`.
+
+## Run it
+
+    python agent_monitor.py          # your own sessions, at http://127.0.0.1:8765
+    python agent_monitor.py --demo   # a made-up session
+
+On Windows you can double-click `start-monitor.cmd`. Python 3.8+, standard library only.
+
+| Option | What it does |
+|---|---|
+| `--port 9000` | use another port |
+| `--no-browser` | don't open the browser |
+| `--claude-dir PATH` | read a different Claude config folder (default `~/.claude`, or `CLAUDE_CONFIG_DIR`) |
+| `--demo` | show a made-up session |
+
+## What's on the page
+
+- **Totals:** session cost, carry cost of tool results, and the part flagged as avoidable.
+- **Flight recorder:** a timeline of the main session and each subagent, with tool calls and errors.
+- **Context carry ledger:** the costliest tool results, how often each was re-sent, and suggested `CLAUDE.md` rules.
+- **Agents, models, routing, advisor and a filterable session log.**
+- **Share card:** an image with totals only. No prompts, paths or code.
+
+## Privacy
+
+CarryCost reads the transcripts in `~/.claude/projects/` and never writes to them. The server listens on `127.0.0.1` only and refuses requests addressed to any other host name. The page loads nothing from the internet.
+
+## How accurate is it?
+
+Treat every figure as an estimate.
+
+- Transcripts don't record the size of a single tool result, so it is taken as characters / 4. Images are not counted.
+- A result is priced as one 5-minute cache write and then a cache read on each later request. Cache expiry, long-prompt surcharges and tool call inputs are left out.
+- "Read again" means the same agent read the same range of an unchanged file again before compacting. "Unchanged" only knows about edits made through Claude's edit tools.
+- Prices are in the `PRICES` table in `agent_monitor.py`, checked against the Claude API pricing page on 2026-12-30. Models not in it show no cost. On a subscription you aren't billed per token.
+- The transcript format is internal to Claude Code and may change between versions.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
+
+## License
+
+[MIT](LICENSE). This is an unofficial project, not affiliated with or endorsed by Anthropic.
