@@ -37,7 +37,7 @@ CarryCost reads the transcripts in `~/.claude/projects/` and never writes to the
 
 Treat every figure as an estimate.
 
-- Transcripts don't record the size of a single tool result, so it is taken as characters / 4. Images are not counted.
+- The ledger estimates one token per four text characters plus 1,296 tokens per image in a tool result. It assumes a 1000 × 1000 image (36 × 36 patches in [Claude's vision guide](https://platform.claude.com/docs/en/build-with-claude/vision#resolution-and-token-cost)). This can overestimate thumbnails and underestimate large screenshots. CarryCost counts image blocks without decoding or fetching them.
 - A result is priced as one 5-minute cache write and then a cache read on each later request. Cache expiry, long-prompt surcharges and tool call inputs are left out.
 - "Read again" means the same agent read the same range of an unchanged file again before compacting. "Unchanged" only knows about edits made through Claude's edit tools.
 - Prices are in the `PRICES` table in `agent_monitor.py`, checked against the Claude API pricing page on 2026-12-30. Models not in it show no cost. On a subscription you aren't billed per token.

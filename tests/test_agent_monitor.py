@@ -51,6 +51,35 @@ class ExportTest(unittest.TestCase):
 
 
 class LedgerTest(unittest.TestCase):
+    def ledger_for_result(self, content):
+        tool = {"type": "tool_use", "name": "Read", "id": "tool1"}
+        result = {"type": "tool_result", "tool_use_id": "tool1", "content": content}
+        model = "claude-sonnet-5-6"
+        transcript = [
+            {"type": "assistant", "message": {"id": "call", "model": model, "content": [tool]}},
+            {"type": "user", "message": {"content": [result]}},
+            {"type": "assistant", "message": {"id": "write", "model": model}},
+            {"type": "assistant", "message": {"id": "read", "model": model}},
+        ]
+        records = [am.slim(row, "") for row in transcript]
+        self.assertNotIn("fake-image-data", repr(records))
+        agent = am.build_agent(records, "")
+        return am.build_ledger([("main", "sonnet", agent)], "")
+
+    def test_image_only_result_is_carried(self):
+        image = {"type": "image", "source": {"type": "base64", "data": "fake-image-data"}}
+        ledger = self.ledger_for_result([image])
+        self.assertEqual(ledger["results"], 1)
+        self.assertEqual(ledger["tokens"], 1296)
+        self.assertEqual(ledger["items"][0]["requests"], 2)
+        self.assertAlmostEqual(ledger["total"], 1296 * (2.5 + 0.1) / 1_000_000)
+
+    def test_each_image_adds_to_the_unclipped_text_estimate(self):
+        text = "abcd" * 100
+        self.assertEqual(self.ledger_for_result(text)["tokens"], 100)
+        content = [{"type": "image"}, {"type": "text", "text": text}, {"type": "image"}]
+        self.assertEqual(self.ledger_for_result(content)["tokens"], 100 + 2 * 1296)
+
     def test_demo_session(self):
         root = Path(demo.write_demo())
         ledger = am.build_session(root / "projects" / "-home-dev-acme-shop", demo.SID)["ledger"]

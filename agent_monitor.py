@@ -25,6 +25,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 LIVE_SECONDS = 120  # a session counts as live if any of its transcript files changed this recently
 LOG_LIMIT = 600
 CHARS_PER_TOKEN = 4  # rough; transcripts do not record the size of a single tool result
+TOKENS_PER_IMAGE = 1296  # assume a 1000 x 1000 image, or 36 x 36 visual tokens
 LARGE_RESULT = 5000  # estimated tokens
 
 # USD per million tokens: Anthropic list prices from the Claude API docs, checked 2026-12-30.
@@ -258,9 +259,13 @@ def slim(e, cwd):
     if isinstance(content, list):
         for b in content:
             if isinstance(b, dict) and b.get("type") == "tool_result":
+                body = b.get("content")
+                text = block_text(body)
+                images = 0
+                if isinstance(body, list):
+                    images = sum(1 for part in body if isinstance(part, dict) and part.get("type") == "image")
                 results.append({"id": b.get("tool_use_id"), "error": bool(b.get("is_error")),
-                                "text": clip(block_text(b.get("content")), 300),
-                                "size": len(block_text(b.get("content")))})
+                                "text": clip(text, 300), "size": len(text), "images": images})
     if results:
         r["results"] = results
         tur = e.get("toolUseResult")
@@ -415,7 +420,7 @@ def build_agent(records, cwd, skip_sidechain=False, alt_model=None):
                 if ev is None:
                     continue
                 ev["done"], ev["end"] = True, ts
-                tokens = res.get("size", 0) // CHARS_PER_TOKEN
+                tokens = res.get("size", 0) // CHARS_PER_TOKEN + res.get("images", 0) * TOKENS_PER_IMAGE
                 if tokens:
                     item = {"ts": ts, "tool": ev["tool"], "detail": ev["detail"], "path": ev.get("path"),
                             "range": ev.get("range"), "epoch": epoch, "tokens": tokens, "requests": 0, "cost": 0.0, "repeat_error": False}
