@@ -31,6 +31,25 @@ class TextTest(unittest.TestCase):
         self.assertEqual(am.prompt_text("<system-reminder>x</system-reminder>hello"), "hello")
 
 
+class ExportTest(unittest.TestCase):
+    def test_summary_omits_transcript_and_custom_names(self):
+        agent = {"cost": 0.5, "cost_unknown": False, "tools": {"private/path": 2, "Read": 1},
+                 "carried": [{"cost": 0.125, "detail": "private code"}, {"cost": 0.25}],
+                 "last_prompt": "private prompt", "label": "private name"}
+        sub = dict(agent, cost_unknown=True, tools={}, carried=[])
+        self.assertEqual(am.export_summary([agent, sub]), {"agents": [
+            {"agent": "main", "cost_usd": 0.5, "carry_cost_usd": 0.375, "tool_calls": 3},
+            {"agent": "subagent 1", "cost_usd": None, "carry_cost_usd": 0, "tool_calls": 0},
+        ]})
+
+    def test_demo_export_matches_dashboard(self):
+        root = Path(demo.write_demo())
+        data = am.build_session(root / "projects" / "-home-dev-acme-shop", demo.SID)
+        rows = data["summary"]["agents"]
+        self.assertEqual(len(rows), 1 + len(data["subagents"]))
+        self.assertAlmostEqual(sum(row["carry_cost_usd"] for row in rows), data["ledger"]["total"])
+
+
 class LedgerTest(unittest.TestCase):
     def test_demo_session(self):
         root = Path(demo.write_demo())

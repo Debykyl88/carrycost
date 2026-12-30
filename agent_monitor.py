@@ -585,6 +585,17 @@ def read_settings():
     return {"model": s.get("model"), "advisorModel": s.get("advisorModel")}
 
 
+def export_summary(agents):
+    """Allow only totals and generated labels into the downloadable snapshot."""
+    return {"agents": [
+        {"agent": "main" if i == 0 else f"subagent {i}",
+         "cost_usd": None if agent["cost_unknown"] else agent["cost"],
+         "carry_cost_usd": sum(item["cost"] for item in agent["carried"]),
+         "tool_calls": sum(agent["tools"].values())}
+        for i, agent in enumerate(agents)
+    ]}
+
+
 def build_session(proj_dir, sid):
     now = time.time()
     main_path = proj_dir / f"{sid}.jsonl"
@@ -729,6 +740,7 @@ def build_session(proj_dir, sid):
         "settings": settings,
         "ledger": build_ledger([("main", main_view["family"], main)] +
                                [(v["label"], v["family"], s) for s, v in zip(subs, sub_views)], cwd),
+        "summary": export_summary([main] + subs),
         "main": main_view,
         "subagents": sub_views,
         "advisor": advisor,
