@@ -26,6 +26,7 @@ On Windows you can double-click `start-monitor.cmd`. Python 3.8+, standard libra
 - **Flight recorder:** a timeline of the main session and each subagent, with tool calls and errors.
 - **Context carry ledger:** the costliest tool results, how often each was re-sent, and suggested `CLAUDE.md` rules.
 - **Agents, models, routing, advisor and a filterable session log.**
+- **Export JSON:** download the displayed snapshot as `carrycost.json`. Each agent has a generated label, cost in USD (`null` if pricing is incomplete), estimated carry cost in USD and a tool-call count. No prompts, paths, code or custom names are exported.
 - **Share card:** an image with totals only. No prompts, paths or code.
 
 ## Privacy

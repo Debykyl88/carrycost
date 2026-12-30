@@ -85,6 +85,7 @@ details{margin-top:10px;font-size:12px}summary{cursor:pointer;color:var(--muted)
       <select id="session" aria-label="Session"></select>
       <label class="toggle"><input type="checkbox" id="follow" checked> follow latest</label>
       <button id="share" title="Download an image with totals only: no prompts, paths or code">Share card</button>
+      <button id="export" title="Download per-agent costs and tool counts only">Export JSON</button>
       <button id="theme" aria-label="Toggle light or dark">&#9680;</button>
     </div>
   </header>
@@ -256,6 +257,16 @@ function renderBottom(d) {
   setHTML($('routing'), h);
 }
 
+function exportSummary() {
+  if (!S.data?.summary) return;
+  const blob = new Blob([JSON.stringify(S.data.summary, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'carrycost.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 function shareCard() {
   const d = S.data; if (!d) return;
   const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
@@ -326,6 +337,7 @@ $('ledger').addEventListener('click', e => {
   if (!e.target.closest('[data-copy]')) return;
   navigator.clipboard.writeText(S.data.ledger.rules.map(r => '- ' + r).join('\n')).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Copy failed'; });
 });
+$('export').addEventListener('click', exportSummary);
 $('share').addEventListener('click', shareCard);
 document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.key; if (k) e.target.open ? S.open.add(k) : S.open.delete(k); }, true);
 document.addEventListener('mousemove', e => {
