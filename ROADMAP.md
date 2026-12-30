@@ -4,7 +4,6 @@ Each item is meant to become one GitHub issue.
 
 ## Good first issues
 
-- **Count images in tool results.** The carry ledger only measures text.
 - **Handle a subagent file vanishing while listing sessions.** `list_sessions` calls `s.stat()` without the `OSError` guard used a few lines above.
 - **Test `rel_path` on Windows and POSIX paths.**
 
